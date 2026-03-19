@@ -1,6 +1,7 @@
 services:
   themes:
     image: epam/ai-dial-chat-themes:development
+    platform: linux/amd64
     ports:
       - "3001:8080"
 
@@ -33,22 +34,31 @@ services:
       --appendonly no
       --loglevel warning
     mem_limit: 2200M
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   core:
     user: ${UID:-root}
     ports:
       - "8080:8080"
     image: epam/ai-dial-core:development
+    platform: linux/amd64
+    dns:
+      - 127.0.0.11
     environment:
       'AIDIAL_SETTINGS': '/opt/settings/settings.json'
-      'JAVA_OPTS': '-Dgflog.config=/opt/settings/gflog.xml'
       'LOG_DIR': '/app/log'
       'STORAGE_DIR': '/app/data'
       'aidial.config.files': '["/opt/config/config.json"]'
       'aidial.storage.overrides': '{ "jclouds.filesystem.basedir": "data" }'
       'aidial.redis.singleServerConfig.address': 'redis://redis:6379'
+      DIAL_API_KEY: ${DIAL_API_KEY}
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
     volumes:
       - ./settings:/opt/settings
       - ${DIAL_DIR:-.}/core:/opt/config
@@ -57,8 +67,28 @@ services:
 
   adapter-dial:
     image: epam/ai-dial-adapter-dial:development
+    platform: linux/amd64
     environment:
       DIAL_URL: "http://core:8080"
       LOG_LEVEL: "INFO"
 
+  ddg-search:
+    image: khshanovskyi/ddg-mcp-server:latest
+    ports:
+      - "8051:8000"
+    environment:
+      LOG_LEVEL: "INFO"
+      MCP_TRANSPORT: "streamable-http"
+    restart: unless-stopped
+    mem_limit: 512M
+    cpus: 0.5
 
+  python-interpreter:
+    image: khshanovskyi/python-code-interpreter-mcp-server:latest
+    ports:
+      - "8050:8000"
+    environment:
+      LOG_LEVEL: "INFO"
+    restart: unless-stopped
+    mem_limit: 2G
+    cpus: 2.0
