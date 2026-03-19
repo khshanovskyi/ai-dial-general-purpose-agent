@@ -1,0 +1,26 @@
+# Environment variables - never commit these
+.env
+.env.*
+*.env
+
+# Generated config with secrets
+core/config.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# DIAL runtime data
+core-logs/
+core-data/
+
+# IDE
+.idea/
+.vscode/
+*.iml
